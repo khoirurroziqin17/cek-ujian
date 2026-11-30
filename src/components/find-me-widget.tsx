@@ -44,10 +44,17 @@ export type DirectoryStudent = {
   } | null;
 };
 
-const MAKEUP_REASON_LABEL: Record<string, string> = {
-  TIDAK_MASUK: "Tidak Masuk Saat Ujian",
-  TERBLOKIR_TUGAS: "Terblokir Karena Tugas",
-  JAWABAN_TIDAK_TERKIRIM: "Jawaban Tidak Terkirim (Ulang dari Awal)",
+const MAKEUP_REASON_LABEL: Record<
+  | "TIDAK_MASUK"
+  | "TERBLOKIR_TUGAS"
+  | "TERBLOKIR_TATA_TERTIB"
+  | "JAWABAN_TIDAK_TERKIRIM",
+  string
+> = {
+  TIDAK_MASUK: "Tidak Masuk Ujian",
+  TERBLOKIR_TUGAS: "Terblokir Tugas",
+  TERBLOKIR_TATA_TERTIB: "Melanggar Tata Tertib",
+  JAWABAN_TIDAK_TERKIRIM: "Jawaban Tidak Terkirim",
 };
 
 export function FindMeWidget({ students }: { students: DirectoryStudent[] }) {

@@ -58,7 +58,11 @@ export type GroupedMakeupStudent = {
     id: number;
     subjectId: number;
     subjectName: string;
-    reason: "TIDAK_MASUK" | "TERBLOKIR_TUGAS" | "JAWABAN_TIDAK_TERKIRIM";
+    reason:
+      | "TIDAK_MASUK"
+      | "TERBLOKIR_TUGAS"
+      | "TERBLOKIR_TATA_TERTIB"
+      | "JAWABAN_TIDAK_TERKIRIM";
     notes: string | null;
   }[];
 };
@@ -71,18 +75,28 @@ type Props = {
   directoryStudents: DirectoryStudent[];
 };
 
-const MAKEUP_REASON_INFO = {
+const MAKEUP_REASON_INFO: Record<
+  | "TIDAK_MASUK"
+  | "TERBLOKIR_TUGAS"
+  | "TERBLOKIR_TATA_TERTIB"
+  | "JAWABAN_TIDAK_TERKIRIM",
+  { label: string; badgeClass: string }
+> = {
   TIDAK_MASUK: {
     label: "Tidak Masuk Saat Ujian",
-    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+    badgeClass: "bg-blue-100 text-blue-800 border-blue-200",
   },
   TERBLOKIR_TUGAS: {
     label: "Terblokir Karena Tugas",
-    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+    badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
+  },
+  TERBLOKIR_TATA_TERTIB: {
+    label: "Melanggar Tata Tertib",
+    badgeClass: "bg-red-100 text-red-800 border-red-200",
   },
   JAWABAN_TIDAK_TERKIRIM: {
-    label: "Jawaban Tidak Terkirim (Ulang dari Awal)",
-    badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
+    label: "Jawaban Tidak Terkirim",
+    badgeClass: "bg-purple-100 text-purple-800 border-purple-200",
   },
 };
 

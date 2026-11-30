@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import {
   addExamMakeup,
+  updateExamMakeup,
   deleteExamMakeup,
   toggleMakeupCompleted,
 } from "@/actions/ujian-actions";
@@ -38,11 +39,31 @@ import {
   Trash2,
   Clock,
   RotateCcw,
+  Pencil,
 } from "lucide-react";
 import Link from "next/link";
 import { MultiStudentAutocomplete } from "./multi-student-autocomplete";
 import { CopyIdButton } from "./copy-id-button";
 import { toast } from "./ui/toast";
+
+type MakeupReason =
+  | "TIDAK_MASUK"
+  | "TERBLOKIR_TUGAS"
+  | "TERBLOKIR_TATA_TERTIB"
+  | "JAWABAN_TIDAK_TERKIRIM";
+
+type MakeupItem = {
+  id: number;
+  examId: string;
+  studentName: string;
+  classId: number;
+  className: string;
+  subjectId: number;
+  subjectName: string;
+  reason: MakeupReason;
+  notes: string | null;
+  isCompleted: boolean;
+};
 
 type Props = {
   classes: { id: number; name: string }[];
@@ -54,21 +75,10 @@ type Props = {
     classId: number;
     className: string;
   }[];
-  makeups: {
-    id: number;
-    examId: string;
-    studentName: string;
-    classId: number;
-    className: string;
-    subjectId: number;
-    subjectName: string;
-    reason: "TIDAK_MASUK" | "TERBLOKIR_TUGAS" | "JAWABAN_TIDAK_TERKIRIM";
-    notes: string | null;
-    isCompleted: boolean;
-  }[];
+  makeups: MakeupItem[];
 };
 
-const REASON_OPTIONS = {
+const REASON_OPTIONS: Record<MakeupReason, { label: string; style: string }> = {
   TIDAK_MASUK: {
     label: "Tidak Masuk Saat Ujian",
     style: "bg-blue-100 text-blue-800 border-blue-200",
@@ -76,6 +86,10 @@ const REASON_OPTIONS = {
   TERBLOKIR_TUGAS: {
     label: "Terblokir Karena Tugas",
     style: "bg-amber-100 text-amber-800 border-amber-200",
+  },
+  TERBLOKIR_TATA_TERTIB: {
+    label: "Melanggar Tata Tertib",
+    style: "bg-red-100 text-red-800 border-red-200",
   },
   JAWABAN_TIDAK_TERKIRIM: {
     label: "Jawaban Tidak Terkirim (Ulang dari Awal)",
@@ -96,12 +110,24 @@ export function AdminSusulanClient({
   const [filterSubject, setFilterSubject] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Form state di dalam Dialog
+  // Form state di dalam Dialog Tambah
   const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
   const [selectedSubjectId, setSelectedSubjectId] = useState("");
-  const [selectedReason, setSelectedReason] = useState<
-    "TIDAK_MASUK" | "TERBLOKIR_TUGAS" | "JAWABAN_TIDAK_TERKIRIM"
-  >("TIDAK_MASUK");
+  const [selectedReason, setSelectedReason] =
+    useState<MakeupReason>("TIDAK_MASUK");
+
+  // Form state di dalam Dialog Edit
+  const [editingMakeup, setEditingMakeup] = useState<MakeupItem | null>(null);
+  const [editSubjectId, setEditSubjectId] = useState("");
+  const [editReason, setEditReason] = useState<MakeupReason>("TIDAK_MASUK");
+  const [editNotes, setEditNotes] = useState("");
+
+  const handleOpenEdit = (item: MakeupItem) => {
+    setEditingMakeup(item);
+    setEditSubjectId(String(item.subjectId));
+    setEditReason(item.reason);
+    setEditNotes(item.notes ?? "");
+  };
 
   const filteredMakeups = useMemo(() => {
     return makeups.filter((m) => {
@@ -240,7 +266,7 @@ export function AdminSusulanClient({
                 <TableHead className="w-40 font-bold">Mata Pelajaran</TableHead>
                 <TableHead className="w-56 font-bold">Alasan Susulan</TableHead>
                 <TableHead className="font-bold">Catatan</TableHead>
-                <TableHead className="w-40 text-right font-bold">
+                <TableHead className="w-48 text-right font-bold">
                   Aksi
                 </TableHead>
               </TableRow>
@@ -287,15 +313,18 @@ export function AdminSusulanClient({
                     <TableCell>
                       <Badge
                         variant="outline"
-                        className={`${REASON_OPTIONS[m.reason].style} text-[11px]`}
+                        className={`${
+                          REASON_OPTIONS[m.reason]?.style ??
+                          "bg-slate-100 text-slate-800 border-slate-200"
+                        } text-[11px]`}
                       >
-                        {REASON_OPTIONS[m.reason].label}
+                        {REASON_OPTIONS[m.reason]?.label ?? m.reason}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-xs text-slate-600">
                       {m.notes || "-"}
                     </TableCell>
-                    <TableCell className="text-right space-x-1.5">
+                    <TableCell className="text-right space-x-1">
                       <form
                         action={toggleMakeupCompleted.bind(
                           null,
@@ -318,6 +347,18 @@ export function AdminSusulanClient({
                           {m.isCompleted ? "Batal" : "Selesai"}
                         </Button>
                       </form>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleOpenEdit(m)}
+                        title="Edit data susulan"
+                        className="text-slate-600 hover:bg-slate-100 h-7 px-2"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Button>
+
                       <form
                         action={deleteExamMakeup.bind(null, m.id)}
                         className="inline"
@@ -326,6 +367,7 @@ export function AdminSusulanClient({
                           type="submit"
                           size="sm"
                           variant="ghost"
+                          title="Hapus data susulan"
                           className="text-red-600 hover:bg-red-50 h-7 px-2"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -377,6 +419,10 @@ export function AdminSusulanClient({
             }}
             className="space-y-4 mt-2"
           >
+            {/* Hidden inputs agar Base UI Select selalu terkirim ke FormData */}
+            <input type="hidden" name="subjectId" value={selectedSubjectId} />
+            <input type="hidden" name="reason" value={selectedReason} />
+
             {/* Pilih Banyak Siswa Sekaligus */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold">
@@ -395,10 +441,8 @@ export function AdminSusulanClient({
                 Mata Pelajaran Susulan *
               </label>
               <Select
-                name="subjectId"
                 value={selectedSubjectId}
                 onValueChange={(v) => setSelectedSubjectId(v ?? "")}
-                required
               >
                 <SelectTrigger className="w-full h-9 text-xs">
                   <SelectValue placeholder="Pilih Mapel *">
@@ -424,18 +468,14 @@ export function AdminSusulanClient({
                 Alasan Susulan / Ulang *
               </label>
               <Select
-                name="reason"
                 value={selectedReason}
-                onValueChange={(v) => setSelectedReason(v ?? "TIDAK_MASUK")}
-                required
+                onValueChange={(v) =>
+                  setSelectedReason((v ?? "TIDAK_MASUK") as MakeupReason)
+                }
               >
                 <SelectTrigger className="w-full h-9 text-xs">
                   <SelectValue>
-                    {selectedReason === "TIDAK_MASUK"
-                      ? "Tidak Masuk Saat Ujian"
-                      : selectedReason === "TERBLOKIR_TUGAS"
-                        ? "Terblokir Karena Tugas"
-                        : "Jawaban Tidak Terkirim (Ulang dari Awal)"}
+                    {REASON_OPTIONS[selectedReason].label}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -444,6 +484,9 @@ export function AdminSusulanClient({
                   </SelectItem>
                   <SelectItem value="TERBLOKIR_TUGAS">
                     Terblokir Karena Tugas
+                  </SelectItem>
+                  <SelectItem value="TERBLOKIR_TATA_TERTIB">
+                    Melanggar Tata Tertib
                   </SelectItem>
                   <SelectItem value="JAWABAN_TIDAK_TERKIRIM">
                     Jawaban Tidak Terkirim (Ulang dari Awal)
@@ -482,6 +525,141 @@ export function AdminSusulanClient({
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* DIALOG EDIT PESERTA SUSULAN */}
+      <Dialog
+        open={Boolean(editingMakeup)}
+        onOpenChange={(open) => {
+          if (!open) setEditingMakeup(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Peserta Ujian Susulan</DialogTitle>
+            {editingMakeup && (
+              <DialogDescription className="text-xs">
+                Siswa:{" "}
+                <strong className="text-slate-900">
+                  {editingMakeup.studentName}
+                </strong>{" "}
+                (Kelas {editingMakeup.className} • {editingMakeup.examId})
+              </DialogDescription>
+            )}
+          </DialogHeader>
+
+          {editingMakeup && (
+            <form
+              action={async (formData) => {
+                const res = await updateExamMakeup(editingMakeup.id, formData);
+                if (res.success) {
+                  toast.add({
+                    type: "success",
+                    description: res.message,
+                  });
+                  setEditingMakeup(null);
+                } else {
+                  toast.add({
+                    type: "error",
+                    description: res.message,
+                    priority: "high",
+                  });
+                }
+              }}
+              className="space-y-4 mt-2"
+            >
+              <input type="hidden" name="subjectId" value={editSubjectId} />
+              <input type="hidden" name="reason" value={editReason} />
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold">
+                  Mata Pelajaran Susulan *
+                </label>
+                <Select
+                  value={editSubjectId}
+                  onValueChange={(v) => setEditSubjectId(v ?? "")}
+                >
+                  <SelectTrigger className="w-full h-9 text-xs">
+                    <SelectValue placeholder="Pilih Mapel *">
+                      {subjects.find((s) => String(s.id) === editSubjectId)
+                        ?.name || "Pilih Mapel *"}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subjects.map((sub) => (
+                      <SelectItem key={sub.id} value={String(sub.id)}>
+                        {sub.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold">
+                  Alasan Susulan / Ulang *
+                </label>
+                <Select
+                  value={editReason}
+                  onValueChange={(v) =>
+                    setEditReason((v ?? "TIDAK_MASUK") as MakeupReason)
+                  }
+                >
+                  <SelectTrigger className="w-full h-9 text-xs">
+                    <SelectValue>
+                      {REASON_OPTIONS[editReason].label}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="TIDAK_MASUK">
+                      Tidak Masuk Saat Ujian
+                    </SelectItem>
+                    <SelectItem value="TERBLOKIR_TUGAS">
+                      Terblokir Karena Tugas
+                    </SelectItem>
+                    <SelectItem value="TERBLOKIR_TATA_TERTIB">
+                      Melanggar Tata Tertib
+                    </SelectItem>
+                    <SelectItem value="JAWABAN_TIDAK_TERKIRIM">
+                      Jawaban Tidak Terkirim (Ulang dari Awal)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold">
+                  Catatan Jadwal / Keterangan
+                </label>
+                <Input
+                  name="notes"
+                  value={editNotes}
+                  onChange={(e) => setEditNotes(e.target.value)}
+                  placeholder="Misal: Susulan Hari Jumat Pukul 10.00 di Ruang Lab"
+                  className="h-9 text-xs"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditingMakeup(null)}
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="bg-purple-600 hover:bg-purple-700"
+                >
+                  Simpan Perubahan
+                </Button>
+              </div>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     </div>

@@ -202,15 +202,18 @@ export async function deleteExamBlock(id: number) {
 }
 
 // --- DAFTAR SUSULAN (MULTI SISWA UNTUK 1 ALASAN & 1 MAPEL) ---
+export type MakeupReason =
+  | "TIDAK_MASUK"
+  | "TERBLOKIR_TUGAS"
+  | "TERBLOKIR_TATA_TERTIB"
+  | "JAWABAN_TIDAK_TERKIRIM";
+
 export async function addExamMakeup(
   formData: FormData,
 ): Promise<{ success: boolean; message: string }> {
   const studentIds = parseStudentIds(formData);
   const subjectId = Number(formData.get("subjectId"));
-  const reason = formData.get("reason") as
-    | "TIDAK_MASUK"
-    | "TERBLOKIR_TUGAS"
-    | "JAWABAN_TIDAK_TERKIRIM";
+  const reason = formData.get("reason") as MakeupReason;
   const notes = (formData.get("notes") as string)?.trim() || "";
 
   if (studentIds.length === 0 || !subjectId || !reason) {
@@ -263,6 +266,37 @@ export async function addExamMakeup(
   return {
     success: true,
     message: `Berhasil menambahkan ${validStudentIds.length} siswa ke daftar susulan${extraMsg}.`,
+  };
+}
+
+export async function updateExamMakeup(
+  id: number,
+  formData: FormData,
+): Promise<{ success: boolean; message: string }> {
+  const subjectId = Number(formData.get("subjectId"));
+  const reason = formData.get("reason") as MakeupReason;
+  const notes = (formData.get("notes") as string)?.trim() || "";
+
+  if (!id || !subjectId || !reason) {
+    return {
+      success: false,
+      message: "Mata pelajaran dan alasan susulan wajib diisi.",
+    };
+  }
+
+  await db
+    .update(examMakeups)
+    .set({
+      subjectId,
+      reason,
+      notes,
+    })
+    .where(eq(examMakeups.id, id));
+
+  revalidateAll();
+  return {
+    success: true,
+    message: "Data ujian susulan berhasil diperbarui.",
   };
 }
 

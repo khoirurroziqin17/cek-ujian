@@ -56,6 +56,7 @@ export const examBlocks = pgTable("exam_blocks", {
 // Enum Alasan Ujian Susulan / Mengerjakan Ulang
 export const makeupReasonEnum = pgEnum("makeup_reason", [
   "TIDAK_MASUK", // Sakit / Izin / Alpa saat jadwal ujian
+  "TERBLOKIR_TATA_TERTIB", // Melanggar Tata Tertib
   "TERBLOKIR_TUGAS", // Tidak bisa ikut karena status terblokir
   "JAWABAN_TIDAK_TERKIRIM", // Jawaban gagal masuk server -> wajib ulang dari awal
 ]);
