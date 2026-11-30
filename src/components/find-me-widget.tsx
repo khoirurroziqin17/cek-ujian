@@ -38,7 +38,11 @@ export type DirectoryStudent = {
   makeupDetail: {
     items: {
       subjectName: string;
-      reason: "TIDAK_MASUK" | "TERBLOKIR_TUGAS" | "JAWABAN_TIDAK_TERKIRIM";
+      reason:
+        | "TIDAK_MASUK"
+        | "TERBLOKIR_TUGAS"
+        | "TERBLOKIR_TATA_TERTIB"
+        | "JAWABAN_TIDAK_TERKIRIM";
       notes: string | null;
     }[];
   } | null;
